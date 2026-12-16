@@ -4,6 +4,8 @@ from pathlib import Path
 
 def run_task(task_dir: str, solution: str, timeout: int = 60) -> dict:
     task = Path(task_dir)
+    if not task.exists() or not Path(solution).exists():
+        return {"task": task.name, "passed": False, "error": "task or solution not found"}
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         shutil.copytree(task, work, dirs_exist_ok=True)

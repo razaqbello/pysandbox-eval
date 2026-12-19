@@ -6,7 +6,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+        with: {python-version: "3.12"}
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build pytest image
+        run: docker build -t pysandbox-eval:latest .
+      - name: Verify pytest exists in image
+        run: docker run --rm pysandbox-eval:latest python -m pytest --version
+      - name: Run example task end to end in Docker
+        run: |
+          python3 pysandbox_eval.py run --task examples/tasks/add --solution examples/solutions/add.py --out report.json
+          cat report.json
+          python3 -c "import json; r=json.load(open('report.json')); assert r['status']=='passed', r; assert r['image']=='pysandbox-eval:latest'"
+      - name: Failing solution is reported as failed_tests
+        run: |
+          printf 'def add(a,b):\n    return a-b\n' > /tmp/bad.py
+          python3 pysandbox_eval.py run --task examples/tasks/add --solution /tmp/bad.py --out bad.json || true
+          python3 -c "import json; r=json.load(open('bad.json')); assert r['status']=='failed_tests', r"

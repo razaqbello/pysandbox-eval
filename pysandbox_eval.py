@@ -84,13 +84,13 @@ def run_task(task_dir: str, solution: str, timeout: int = 60,
                 "error":f"SyntaxError: {analysis['syntax_error']}", "ast":analysis,
                 "counts":{"passed":0,"failed":0,"errors":1,"skipped":0}}
     if build_image: ensure_image(image)
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         work = Path(tmp)
         shutil.copytree(task, work, dirs_exist_ok=True)
         shutil.copy(sol, work/"solution.py")
         cmd = ["docker","run","--rm","--network","none","--memory","512m","--cpus","1",
                "-v",f"{work}:/work","-w","/work", image,
-               "python","-m","pytest","-q","--tb=short"]
+               "python","-m","pytest", "-p", "no:cacheprovider","-q","--tb=short"]
         start = time.monotonic()
         try:
             proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
